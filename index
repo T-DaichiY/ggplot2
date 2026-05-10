@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R4DS Ch1 — ggplot2 Step-by-Step Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue:#4471B8;--bl:#E2EBF7;--blm:#A8C0E5;
+  --green:#3C8A5A;--gl:#E2F0EA;
+  --amber:#B87830;--al:#F8F0E1;
+  --red:#B84848;--rl:#F7E2E2;
+  --purple:#7256AC;--pl:#ECEAF7;
+  --pink:#B84878;--pkl:#F5E5EF;
+  --gray:#6b7280;--grl:#f3f4f6;
+  --text:#111827;--text2:#374151;--text3:#6b7280;
+  --border:#E2E2DE;--bg:#F6F6F3;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);padding:32px 16px 80px;max-width:1080px;margin:0 auto;line-height:1.7}
+.hl{background:linear-gradient(transparent 62%,rgba(250,210,0,.72) 62%);padding-bottom:1px}
+.hl-s{background:linear-gradient(transparent 56%,rgba(250,195,0,.85) 56%);font-weight:700;padding-bottom:1px}
+h1{font-size:24px;font-weight:700;margin-bottom:4px}
+.subtitle{font-size:13px;color:var(--text3);margin-bottom:28px;line-height:1.85}
+.term{display:inline-flex;align-items:center;border-radius:6px;overflow:hidden;font-size:12px;font-weight:700;vertical-align:middle;margin:1px 2px;border:1px solid rgba(0,0,0,.08)}
+.term-jp{padding:2px 7px}
+.term-en{padding:2px 7px;font-family:'JetBrains Mono',monospace;font-size:11px}
+.t-blue .term-jp{background:var(--blue);color:#fff}.t-blue .term-en{background:var(--bl);color:var(--blue)}
+.t-green .term-jp{background:var(--green);color:#fff}.t-green .term-en{background:var(--gl);color:var(--green)}
+.t-amber .term-jp{background:var(--amber);color:#fff}.t-amber .term-en{background:var(--al);color:var(--amber)}
+.t-red .term-jp{background:var(--red);color:#fff}.t-red .term-en{background:var(--rl);color:var(--red)}
+.t-purple .term-jp{background:var(--purple);color:#fff}.t-purple .term-en{background:var(--pl);color:var(--purple)}
+.t-pink .term-jp{background:var(--pink);color:#fff}.t-pink .term-en{background:var(--pkl);color:var(--pink)}
+.pipeline{display:flex;align-items:center;flex-wrap:wrap;gap:5px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:32px}
+.pipe-box{background:var(--grl);border:1px solid var(--border);border-radius:7px;padding:5px 11px;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:500}
+.pipe-arr{color:#cbd5e1;font-size:15px}
+.sec{font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin:8px 0 10px}
+.unit-wrap{display:grid;grid-template-columns:1fr 210px;gap:16px;align-items:start;margin-bottom:8px}
+@media(max-width:700px){.unit-wrap{grid-template-columns:1fr}}
+.unit-terms{position:sticky;top:20px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 14px 10px}
+.ut-hd{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:5px}
+.ut-item{margin-bottom:10px;padding-bottom:10px;border-bottom:.5px solid var(--border)}
+.ut-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.ut-sym{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin-bottom:1px}
+.ut-ja{font-size:12px;font-weight:600;color:var(--text)}
+.ut-en{font-size:10px;color:var(--text3);font-style:italic;margin-bottom:3px}
+.ut-def{font-size:11px;color:var(--text2);line-height:1.45;margin-top:2px}
+.flow{display:flex;flex-direction:column;gap:0}
+.step-wrap{display:flex;align-items:flex-start;gap:12px}
+.step-line{display:flex;flex-direction:column;align-items:center}
+.num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.vline{width:2px;flex:1;min-height:20px;background:var(--border);margin:4px 0}
+.step-box{flex:1;border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:#fff;margin-bottom:8px}
+.step-title{font-size:15px;font-weight:700;margin-bottom:8px}
+.step-desc{font-size:13px;color:var(--text2);line-height:1.9}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0}
+.card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--grl)}
+.card-label{font-size:11px;color:var(--text3);margin-bottom:4px}
+.card-val{font-size:14px;font-weight:700}
+.card-sub{font-size:11px;color:var(--text3);margin-top:3px;line-height:1.6}
+.note-box{border:1px solid var(--border);border-radius:10px;background:#fff;padding:12px 14px;margin-top:10px}
+.note-title{font-size:13px;font-weight:700;margin-bottom:6px}
+.note-text{font-size:12px;color:var(--text2);line-height:1.75}
+.result-box{border:2px solid var(--red);border-radius:10px;padding:12px 14px;margin-top:10px;background:var(--rl)}
+.result-title{font-size:15px;font-weight:700;margin-bottom:4px}
+.result-desc{font-size:13px;line-height:1.7}
+.eq-box{border:1px solid var(--pl);border-radius:10px;padding:12px 14px;background:var(--pl);margin-top:10px}
+.eq{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:#483A7A;line-height:2}
+.center{text-align:center}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.compare-box{border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:#fff}
+.compare-title{font-size:13px;font-weight:700;margin-bottom:6px}
+.compare-text{font-size:12px;color:var(--text2);line-height:1.7}
+.branch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.branch-cell{border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.branch-lbl{font-size:10.5px;font-weight:700;color:var(--text3);margin-bottom:5px}
+.branch-val{font-size:13px;color:var(--text);line-height:1.6}
+.b-green{border-color:#7ACC96;background:var(--gl)}
+.b-amber{border-color:#F0C060;background:var(--al)}
+.b-red{border-color:#E8A0A0;background:var(--rl)}
+.kids-box{background:#fffbeb;border:2px solid #D4AA55;border-radius:12px;padding:14px 16px;margin-top:14px}
+.kids-title{font-size:13px;font-weight:700;color:#7A5520;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.kids-text{font-size:13.5px;color:#78350f;line-height:2;font-weight:500}
+.kids-text strong{color:#B87830}
+.r-console{margin-top:12px;background:#0f172a;color:#e5e7eb;border-radius:12px;border:1px solid #1e293b;overflow:hidden}
+.r-topbar{display:flex;align-items:center;justify-content:space-between;background:#111827;padding:10px 14px;border-bottom:1px solid #1f2937}
+.r-dots{display:flex;gap:7px}
+.r-dot{width:10px;height:10px;border-radius:50%}
+.r-title{font-size:11px;color:#94a3b8;font-family:'JetBrains Mono',monospace}
+.r-body{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.8;padding:14px 16px;white-space:pre-wrap}
+.r-prompt{color:#93c5fd}.r-cmd{color:#e2e8f0}.r-out{color:#cbd5e1}.r-green{color:#86efac}.r-yellow{color:#fde68a}.r-gray{color:#64748b}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.pill{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text2);transition:all .15s}
+.pill:hover{background:var(--grl)}
+.pill.active{background:#111827;color:#fff;border-color:#111827}
+.unit-panel{display:none}
+.unit-panel.visible{display:block}
+.div{height:1px;background:var(--border);margin:24px 0}
+code{font-family:'JetBrains Mono',monospace;background:var(--grl);padding:1px 5px;border-radius:4px;font-size:12px}
+@media(max-width:580px){.grid2,.grid3,.compare,.branch{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<h1>R for Data Science — Chapter 1 <span style="font-size:14px;font-weight:400;color:var(--text3)">/ ggplot2 可視化フロー</span></h1>
+<p class="subtitle">
+  ggplot2 の核心は <span class="hl-s">「グラフの文法 (Grammar of Graphics)」</span> です。<br>
+  <span class="term t-blue"><span class="term-jp">データ</span><span class="term-en">data</span></span>
+  を
+  <span class="term t-green"><span class="term-jp">ジオム</span><span class="term-en">geom_*()</span></span>
+  で描き、
+  <span class="term t-amber"><span class="term-jp">審美的マッピング</span><span class="term-en">aes()</span></span>
+  で変数を見た目に対応させ、
+  <span class="term t-purple"><span class="term-jp">層</span><span class="term-en">layer</span></span>
+  を <code>+</code> で積み重ねてグラフを構築します。右パネルに各ユニットの重要用語を表示。
+</p>
+
+<div class="pipeline">
+  <div class="pipe-box">DATA</div><div class="pipe-arr">→</div>
+  <div class="pipe-box">GEOM</div><div class="pipe-arr">→</div>
+  <div class="pipe-box">aes()</div><div class="pipe-arr">→</div>
+  <div class="pipe-box">STAT</div><div class="pipe-arr">→</div>
+  <div class="pipe-box">POSITION</div><div class="pipe-arr">→</div>
+  <div class="pipe-box">COORD</div><div class="pipe-arr">→</div>
+  <div class="pipe-box">FACET</div><div class="pipe-arr">→</div>
+  <div class="pipe-box">グラフ完成</div>
+</div>
+
+<div class="nav-pills">
+  <div class="pill active" onclick="showUnit('u1',this)">Unit 1 — なぜ ggplot2？</div>
+  <div class="pill" onclick="showUnit('u2',this)">Unit 2 — ggplot() の基本</div>
+  <div class="pill" onclick="showUnit('u3',this)">Unit 3 — Aesthetic Mappings</div>
+  <div class="pill" onclick="showUnit('u4',this)">Unit 4 — Geoms</div>
+  <div class="pill" onclick="showUnit('u5',this)">Unit 5 — Facets</div>
+  <div class="pill" onclick="showUnit('u6',this)">Unit 6 — Stat + Position</div>
+</div>
+
+<!-- ===== UNIT 1 ===== -->
+<div id="u1" class="unit-panel visible">
+  <div class="sec">Unit 1 — なぜ ggplot2？ / Why ggplot2?</div>
+  <div class="unit-wrap">
+    <div class="flow">
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--bl);color:var(--blue)">①</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--blue)">🎯 ggplot2 とは何か <span style="font-size:12px;font-weight:400;color:var(--text3)">/ What is ggplot2?</span></div>
+          <div class="step-desc">
+            R には複数の描画システムがありますが、<span class="term t-blue"><span class="term-jp">ggplot2</span><span class="term-en">tidyverse core</span></span> は最も体系的で再利用しやすい設計です。
+            <span class="hl-s">「一つの文法を学べば何百万種類ものグラフが作れる」</span>という思想が基盤です。
+          </div>
+          <div class="grid2">
+            <div class="card">
+              <div class="card-label">❌ base R の plot()</div>
+              <div class="card-val" style="color:var(--red);font-size:13px">グラフごとに別の書き方</div>
+              <div class="card-sub">plot(), barplot(), hist()… 関数ごとに引数が異なり統一感がない</div>
+            </div>
+            <div class="card">
+              <div class="card-label">✅ ggplot2 の文法</div>
+              <div class="card-val" style="color:var(--green);font-size:13px">一つの構造で全て対応</div>
+              <div class="card-sub">data + geom + aes の組み合わせで全種類のグラフに対応できる</div>
+            </div>
+          </div>
+          <div class="result-box" style="border-color:var(--blue);background:var(--bl)">
+            <div class="result-title" style="color:var(--blue)">ggplot2 の目的</div>
+            <div class="result-desc" style="color:#2E4F82"><span class="hl-s">「文法」を一度学べば、どんなグラフも同じ構造で書ける</span> — John Tukey の思想を実装。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--gl);color:var(--green)">②</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--green)">📦 前提: tidyverse の読み込み <span style="font-size:12px;font-weight:400;color:var(--text3)">/ Prerequisites</span></div>
+          <div class="step-desc">ggplot2 は <span class="hl-s">tidyverse の中核パッケージ</span> です。<code>library(tidyverse)</code> 一行でまとめて読み込めます。</div>
+          <div class="r-console">
+            <div class="r-topbar"><div class="r-dots"><div class="r-dot" style="background:#ef4444"></div><div class="r-dot" style="background:#f59e0b"></div><div class="r-dot" style="background:#22c55e"></div></div><div class="r-title">R — パッケージ読み込み</div></div>
+            <div class="r-body"><span class="r-prompt">&gt; </span><span class="r-cmd">library(tidyverse)</span>
+<span class="r-gray">#&gt; ggplot2, tibble, tidyr, readr, purrr, dplyr を読み込み</span>
+<span class="r-prompt">&gt; </span><span class="r-cmd">install.packages("tidyverse")  </span><span class="r-gray"># 初回のみ</span></div>
+          </div>
+          <div class="note-box" style="border-left:3px solid var(--amber)">
+            <div class="note-title" style="color:var(--amber)">💡 パッケージの原則</div>
+            <div class="note-text"><span class="hl">install は1回だけ</span>、<span class="hl-s">library() はセッション毎に必要</span>。<br>
+            特定の関数を明示したい場合: <code>ggplot2::ggplot()</code> のように <code>パッケージ名::</code> を使う。</div>
+          </div>
+          <div class="kids-box">
+            <div class="kids-title">🌟 初学者向けイメージ</div>
+            <div class="kids-text">
+              <code>library()</code> は「本棚から本を取り出す」作業。<br>
+              <code>install.packages()</code> は「本を購入する」作業。<br>
+              <strong>購入は一度だけ、使うたびに取り出す</strong>。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="unit-terms">
+      <div class="ut-hd">📝 重要用語</div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--blue)"><span class="hl">ggplot2</span></div>
+        <div class="ut-ja">グラフ作成パッケージ</div>
+        <div class="ut-en">visualization package</div>
+        <div class="ut-def">tidyverse の中核。Grammar of Graphics を実装</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">tidyverse</div>
+        <div class="ut-ja">パッケージ群</div>
+        <div class="ut-en">tidy data ecosystem</div>
+        <div class="ut-def">ggplot2・dplyr・tidyr など6つをまとめて読み込む</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--green)"><span class="hl-s">library()</span></div>
+        <div class="ut-ja">パッケージ読み込み</div>
+        <div class="ut-en">load package</div>
+        <div class="ut-def">セッション毎に必要。install 不要</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">pkg::fn()</div>
+        <div class="ut-ja">名前空間の明示</div>
+        <div class="ut-en">namespace qualifier</div>
+        <div class="ut-def">どのパッケージの関数か明示。衝突回避に有効</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--purple)"><span class="hl-s">mpg</span></div>
+        <div class="ut-ja">サンプルデータセット</div>
+        <div class="ut-en">built-in dataset</div>
+        <div class="ut-def">234行×11列。EPA による自動車燃費データ</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== UNIT 2 ===== -->
+<div id="u2" class="unit-panel">
+  <div class="sec">Unit 2 — ggplot() の基本構造 / First Steps</div>
+  <div class="unit-wrap">
+    <div class="flow">
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--bl);color:var(--blue)">③</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--blue)">📐 最小限のグラフを作る <span style="font-size:12px;font-weight:400;color:var(--text3)">/ Minimal Plot</span></div>
+          <div class="step-desc">
+            <span class="hl-s">3要素</span> さえあればグラフが完成します。
+            <span class="term t-blue"><span class="term-jp">データ</span><span class="term-en">data</span></span>
+            <span class="term t-green"><span class="term-jp">ジオム</span><span class="term-en">geom_*()</span></span>
+            <span class="term t-amber"><span class="term-jp">マッピング</span><span class="term-en">aes()</span></span>
+          </div>
+          <div class="r-console">
+            <div class="r-topbar"><div class="r-dots"><div class="r-dot" style="background:#ef4444"></div><div class="r-dot" style="background:#f59e0b"></div><div class="r-dot" style="background:#22c55e"></div></div><div class="r-title">R — 最小限のグラフ</div></div>
+            <div class="r-body"><span class="r-prompt">&gt; </span><span class="r-cmd">ggplot(data = mpg) +
+  geom_point(mapping = aes(x = displ, y = hwy))</span></div>
+          </div>
+          <div class="grid3" style="margin-top:10px">
+            <div class="card">
+              <div class="card-label">① data =</div>
+              <div class="card-val" style="color:var(--blue);font-size:13px">mpg</div>
+              <div class="card-sub">どのデータを使うか。空の座標系が生成される</div>
+            </div>
+            <div class="card">
+              <div class="card-label">② geom_point()</div>
+              <div class="card-val" style="color:var(--green);font-size:13px">点を描く</div>
+              <div class="card-sub">散布図のレイヤーを追加する</div>
+            </div>
+            <div class="card">
+              <div class="card-label">③ aes(x, y)</div>
+              <div class="card-val" style="color:var(--amber);font-size:13px">変数 → 位置</div>
+              <div class="card-sub">displ を x 軸、hwy を y 軸にマッピング</div>
+            </div>
+          </div>
+          <div class="note-box" style="border-left:3px solid var(--blue)">
+            <div class="note-title" style="color:var(--blue)">🔑 + の意味</div>
+            <div class="note-text"><span class="hl-s"><code>+</code> は「層を追加する」演算子</span>。パイプ <code>%&gt;%</code> とは別物。<br>
+            <span class="hl">行末に + を置く</span>こと（行頭に置くとエラー）。ggplot2 が pipe より前に作られたため <code>+</code> を使う。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--al);color:var(--amber)">④</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--amber)">📊 mpg データセットの主要変数 <span style="font-size:12px;font-weight:400;color:var(--text3)">/ The mpg Data Frame</span></div>
+          <div class="step-desc">エンジンサイズ (<code>displ</code>) と燃費 (<code>hwy</code>) の関係を見ると <span class="hl-s">負の相関</span>（エンジンが大きいほど燃費が悪い）が見えます。</div>
+          <div class="grid2">
+            <div class="card">
+              <div class="card-label">displ — x 軸の変数</div>
+              <div class="card-val" style="color:var(--blue)">排気量 (リットル)</div>
+              <div class="card-sub">説明変数 (独立変数)。1.6 〜 7.0 L の範囲</div>
+            </div>
+            <div class="card">
+              <div class="card-label">hwy — y 軸の変数</div>
+              <div class="card-val" style="color:var(--green)">高速道路燃費 (mpg)</div>
+              <div class="card-sub">目的変数 (従属変数)。12 〜 44 mpg の範囲</div>
+            </div>
+          </div>
+          <div class="kids-box">
+            <div class="kids-title">🌟 初学者向けイメージ</div>
+            <div class="kids-text">
+              「エンジンが大きい車ほど燃費が悪い」は常識的な予想。<br>
+              グラフにすると <strong>右下がりの傾向</strong>が確認できる。<br>
+              でも外れ値がある → 調べると<strong>スポーツカー</strong>（大きいエンジン + 軽いボディ）だった！
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="unit-terms">
+      <div class="ut-hd">📝 重要用語</div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--blue)"><span class="hl">ggplot()</span></div>
+        <div class="ut-ja">プロット初期化</div>
+        <div class="ut-en">plot initialization</div>
+        <div class="ut-def">空の座標系を作る。data= を受け取る</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--green)"><span class="hl-s">geom_point()</span></div>
+        <div class="ut-ja">散布図レイヤー</div>
+        <div class="ut-en">point geom layer</div>
+        <div class="ut-def">mapping 引数で aes() を受け取る</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--amber)"><span class="hl">aes()</span></div>
+        <div class="ut-ja">審美的マッピング</div>
+        <div class="ut-en">aesthetic mapping</div>
+        <div class="ut-def">変数を視覚的プロパティに対応させる関数</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym"><code>+</code></div>
+        <div class="ut-ja">レイヤー追加演算子</div>
+        <div class="ut-en">layer combinator</div>
+        <div class="ut-def">行末に置く。pipe (%&gt;%) とは別物</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">data frame</div>
+        <div class="ut-ja">データフレーム</div>
+        <div class="ut-en">tabular data structure</div>
+        <div class="ut-def">行=観測値、列=変数 の表形式データ</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== UNIT 3 ===== -->
+<div id="u3" class="unit-panel">
+  <div class="sec">Unit 3 — Aesthetic Mappings / 審美的マッピング</div>
+  <div class="unit-wrap">
+    <div class="flow">
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--pl);color:var(--purple)">⑤</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--purple)">🎨 変数を「見た目」に変換する <span style="font-size:12px;font-weight:400;color:var(--text3)">/ Mapping Variables to Aesthetics</span></div>
+          <div class="step-desc">
+            <span class="hl-s">Aesthetic（審美的要素）</span>とは点の色・サイズ・形・透明度のことです。
+            <code>aes()</code> の中に変数名を書くと、<span class="hl">変数の値に応じて自動的に見た目が変化</span>します。
+          </div>
+          <div class="grid3">
+            <div class="card" style="background:var(--bl);border-color:var(--bl)">
+              <div class="card-label">color</div>
+              <div class="card-val" style="color:var(--blue);font-size:13px">色でグループ分け</div>
+              <div class="card-sub">カテゴリ変数に最適。凡例が自動生成される</div>
+            </div>
+            <div class="card" style="background:var(--gl);border-color:var(--gl)">
+              <div class="card-label">size</div>
+              <div class="card-val" style="color:var(--green);font-size:13px">大きさで強調</div>
+              <div class="card-sub">順序なし変数には警告。連続変数に向く</div>
+            </div>
+            <div class="card" style="background:var(--al);border-color:var(--al)">
+              <div class="card-label">shape</div>
+              <div class="card-val" style="color:var(--amber);font-size:13px">形で区別</div>
+              <div class="card-sub">最大6種類。7以上のグループは除外される</div>
+            </div>
+          </div>
+          <div class="r-console">
+            <div class="r-topbar"><div class="r-dots"><div class="r-dot" style="background:#ef4444"></div><div class="r-dot" style="background:#f59e0b"></div><div class="r-dot" style="background:#22c55e"></div></div><div class="r-title">R — color マッピング例</div></div>
+            <div class="r-body"><span class="r-prompt">&gt; </span><span class="r-cmd">ggplot(data = mpg) +
+  geom_point(mapping = aes(
+    x = displ, y = hwy,
+    color = class   </span><span class="r-gray"># ← 変数の値に応じて色が変わる</span>
+<span class="r-cmd">  ))</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--rl);color:var(--red)">⑥</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--red)">⚠️ aes() の中 vs 外 <span style="font-size:12px;font-weight:400;color:var(--text3)">/ Inside vs Outside aes()</span></div>
+          <div class="step-desc">最も混乱しやすいポイントです。<span class="hl-s">aes() の中は「変数マッピング」、外は「固定値設定」</span>です。</div>
+          <div class="branch">
+            <div class="branch-cell b-green">
+              <div class="branch-lbl">✅ aes() 内 → 変数</div>
+              <div class="branch-val"><code>aes(color = class)</code><br>変数の値に応じて色が変わる。<span class="hl">凡例が自動生成される</span></div>
+            </div>
+            <div class="branch-cell b-red">
+              <div class="branch-lbl">❌ よくある間違い</div>
+              <div class="branch-val"><code>aes(color = "blue")</code><br>文字列 "blue" という変数を探してしまう。意図した動作にならない</div>
+            </div>
+          </div>
+          <div class="note-box" style="border-left:3px solid var(--green)">
+            <div class="note-title" style="color:var(--green)">✅ 固定値の正しい書き方</div>
+            <div class="note-text"><code>geom_point(color = "blue")</code> — <span class="hl-s">aes() の外</span>に書く。全ての点が同じ青になる。凡例は出ない。<br>
+            色名: <code>"red"</code> / 16進数: <code>"#4471B8"</code>　サイズ(mm): <code>size = 3</code>　形(数値): <code>shape = 17</code></div>
+          </div>
+          <div class="kids-box">
+            <div class="kids-title">🌟 初学者向けイメージ</div>
+            <div class="kids-text">
+              <code>aes(color = class)</code> は「クラスによって色を変えて」という<strong>命令</strong>。<br>
+              <code>color = "blue"</code> は「全員を青にして」という<strong>固定設定</strong>。<br>
+              固定設定は必ず <strong>aes() の外</strong>に書く。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="unit-terms">
+      <div class="ut-hd">📝 重要用語</div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--purple)"><span class="hl-s">aesthetic</span></div>
+        <div class="ut-ja">審美的要素</div>
+        <div class="ut-en">visual property</div>
+        <div class="ut-def">色・サイズ・形・透明度など見た目のプロパティ</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym"><span class="hl">color</span></div>
+        <div class="ut-ja">色マッピング</div>
+        <div class="ut-en">color / colour</div>
+        <div class="ut-def">点・線の境界色。British English の colour も可</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">size</div>
+        <div class="ut-ja">サイズマッピング</div>
+        <div class="ut-en">size in mm</div>
+        <div class="ut-def">点の大きさ(mm)。順序なし変数には警告が出る</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">alpha</div>
+        <div class="ut-ja">透明度</div>
+        <div class="ut-en">transparency 0–1</div>
+        <div class="ut-def">0=透明、1=不透明。Overplotting 対策に有効</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--green)"><span class="hl-s">scaling</span></div>
+        <div class="ut-ja">スケーリング</div>
+        <div class="ut-en">automatic scaling</div>
+        <div class="ut-def">変数値に一意のレベルを自動割り当て。凡例も自動生成</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== UNIT 4 ===== -->
+<div id="u4" class="unit-panel">
+  <div class="sec">Unit 4 — Geometric Objects / ジオムの選択</div>
+  <div class="unit-wrap">
+    <div class="flow">
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--al);color:var(--amber)">⑦</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--amber)">📊 同じデータ、違うジオム <span style="font-size:12px;font-weight:400;color:var(--text3)">/ Same Data, Different Geoms</span></div>
+          <div class="step-desc">
+            ジオムを変えるだけでグラフの「見え方」が大きく変わります。
+            <span class="hl-s">データは同じ、伝えたいことでジオムを選ぶ</span>のが原則です。
+          </div>
+          <div class="compare">
+            <div class="compare-box">
+              <div class="compare-title" style="color:var(--blue)">geom_point()</div>
+              <div class="compare-text">個々のデータ点を表示。外れ値や分布のパターン・クラスター構造が見える。</div>
+            </div>
+            <div class="compare-box">
+              <div class="compare-title" style="color:var(--red)">geom_smooth()</div>
+              <div class="compare-text">滑らかな回帰曲線 + 信頼区間を表示。全体的なトレンドが見える。<code>se = FALSE</code> で信頼区間を非表示にできる。</div>
+            </div>
+          </div>
+          <div class="r-console">
+            <div class="r-topbar"><div class="r-dots"><div class="r-dot" style="background:#ef4444"></div><div class="r-dot" style="background:#f59e0b"></div><div class="r-dot" style="background:#22c55e"></div></div><div class="r-title">R — 複数 geom の重ね合わせ</div></div>
+            <div class="r-body"><span class="r-prompt">&gt; </span><span class="r-cmd">ggplot(data = mpg, mapping = aes(x=displ, y=hwy)) +
+  geom_point(mapping = aes(color = class)) +
+  geom_smooth(se = FALSE)</span>
+<span class="r-gray"># グローバル aes → すべての geom に適用</span>
+<span class="r-gray"># ローカル aes  → その geom だけに適用（上書き）</span></div>
+          </div>
+          <div class="note-box" style="border-left:3px solid var(--purple)">
+            <div class="note-title" style="color:var(--purple)">💡 グローバル vs ローカル mapping</div>
+            <div class="note-text">
+              <span class="hl-s"><code>ggplot(mapping = aes(...))</code></span> — 全レイヤー共通（グローバル）<br>
+              <span class="hl"><code>geom_*(mapping = aes(...))</code></span> — そのレイヤーだけ（ローカル）<br>
+              ローカルはグローバルを <strong>上書き (override)</strong> または拡張できる。コード重複を避けるため積極活用する。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--bl);color:var(--blue)">⑧</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--blue)">📋 主要 geom 一覧と選び方 <span style="font-size:12px;font-weight:400;color:var(--text3)">/ Common Geoms</span></div>
+          <div class="grid2">
+            <div class="card"><div class="card-label">連続 × 連続</div><div class="card-val" style="font-family:'JetBrains Mono',monospace;color:var(--blue);font-size:12px">geom_point()</div><div class="card-sub">散布図。Overplotting に注意</div></div>
+            <div class="card"><div class="card-label">トレンド表示</div><div class="card-val" style="font-family:'JetBrains Mono',monospace;color:var(--blue);font-size:12px">geom_smooth()</div><div class="card-sub">回帰曲線。se=TRUE で信頼区間表示</div></div>
+            <div class="card"><div class="card-label">カテゴリ × 連続</div><div class="card-val" style="font-family:'JetBrains Mono',monospace;color:var(--green);font-size:12px">geom_boxplot()</div><div class="card-sub">箱ひげ図。グループ間の分布比較に最適</div></div>
+            <div class="card"><div class="card-label">1変数の分布</div><div class="card-val" style="font-family:'JetBrains Mono',monospace;color:var(--green);font-size:12px">geom_histogram()</div><div class="card-sub">binwidth の選択が重要</div></div>
+            <div class="card"><div class="card-label">カテゴリ集計</div><div class="card-val" style="font-family:'JetBrains Mono',monospace;color:var(--amber);font-size:12px">geom_bar()</div><div class="card-sub">y = count を自動計算する</div></div>
+            <div class="card"><div class="card-label">Overplotting 対策</div><div class="card-val" style="font-family:'JetBrains Mono',monospace;color:var(--red);font-size:12px">geom_jitter()</div><div class="card-sub">ランダムノイズで点を散らす</div></div>
+          </div>
+          <div class="kids-box">
+            <div class="kids-title">🌟 geom 選択の基本原則</div>
+            <div class="kids-text">
+              <strong>連続×連続</strong> → geom_point　　<strong>時系列</strong> → geom_line<br>
+              <strong>1変数の分布</strong> → geom_histogram　<strong>グループ比較</strong> → geom_boxplot<br>
+              <strong>カテゴリ集計</strong> → geom_bar　　<strong>重なりすぎ</strong> → geom_jitter
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="unit-terms">
+      <div class="ut-hd">📝 重要用語</div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--amber)"><span class="hl-s">geom</span></div>
+        <div class="ut-ja">ジオメトリカルオブジェクト</div>
+        <div class="ut-en">geometric object</div>
+        <div class="ut-def">データを表す視覚的オブジェクト（点・線・棒など）</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym"><span class="hl">linetype</span></div>
+        <div class="ut-ja">線のスタイル</div>
+        <div class="ut-en">linetype aesthetic</div>
+        <div class="ut-def">geom_smooth() で使える。点線・破線・一点鎖線など</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">group</div>
+        <div class="ut-ja">グループ化</div>
+        <div class="ut-en">group aesthetic</div>
+        <div class="ut-def">凡例なしでグループ別に描画。color= と組み合わせ不要</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--blue)"><span class="hl-s">se = FALSE</span></div>
+        <div class="ut-ja">信頼区間非表示</div>
+        <div class="ut-en">standard error ribbon</div>
+        <div class="ut-def">geom_smooth() の信頼区間（デフォルト TRUE）を消す</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">override</div>
+        <div class="ut-ja">ローカルで上書き</div>
+        <div class="ut-en">local override</div>
+        <div class="ut-def">geom 内の aes() でグローバルの aes() を上書き可能</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== UNIT 5 ===== -->
+<div id="u5" class="unit-panel">
+  <div class="sec">Unit 5 — Facets / ファセット分割</div>
+  <div class="unit-wrap">
+    <div class="flow">
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--gl);color:var(--green)">⑨</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--green)">📐 facet_wrap() — 1変数で分割 <span style="font-size:12px;font-weight:400;color:var(--text3)">/ One Variable Facet</span></div>
+          <div class="step-desc">
+            <span class="hl-s">カテゴリ変数を使ってサブプロット（小窓）を自動生成</span>します。
+            色で区別するより「各グループのパターン」が見やすい場合に有効です。
+          </div>
+          <div class="r-console">
+            <div class="r-topbar"><div class="r-dots"><div class="r-dot" style="background:#ef4444"></div><div class="r-dot" style="background:#f59e0b"></div><div class="r-dot" style="background:#22c55e"></div></div><div class="r-title">R — facet_wrap 基本</div></div>
+            <div class="r-body"><span class="r-prompt">&gt; </span><span class="r-cmd">ggplot(data = mpg) +
+  geom_point(mapping = aes(x = displ, y = hwy)) +
+  facet_wrap(~ class, nrow = 2)</span>
+<span class="r-gray"># ~ class  = "class 変数で分割する"</span>
+<span class="r-gray"># nrow = 2 = 2行に並べる</span></div>
+          </div>
+          <div class="note-box" style="border-left:3px solid var(--green)">
+            <div class="note-title" style="color:var(--green)">💡 ~ チルダ (formula) の意味</div>
+            <div class="note-text">
+              <span class="hl-s"><code>~ class</code></span> は R の「formula（フォーミュラ）」という特殊構文。<br>
+              「<span class="hl">class 変数によって分割する</span>」という意味。<code>facet_wrap()</code> には必ず <strong>離散 (discrete) 変数</strong>を渡すこと。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--gl);color:var(--green)">⑩</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--green)">📐 facet_grid() — 2変数グリッド <span style="font-size:12px;font-weight:400;color:var(--text3)">/ Two Variable Grid</span></div>
+          <div class="step-desc">
+            2つの変数で <span class="hl-s">行 × 列のグリッドを作る</span>。全組み合わせのパネルが生成されます。
+            空のパネルは「その組み合わせのデータが存在しない」ことを意味します。
+          </div>
+          <div class="r-console">
+            <div class="r-topbar"><div class="r-dots"><div class="r-dot" style="background:#ef4444"></div><div class="r-dot" style="background:#f59e0b"></div><div class="r-dot" style="background:#22c55e"></div></div><div class="r-title">R — facet_grid 基本</div></div>
+            <div class="r-body"><span class="r-prompt">&gt; </span><span class="r-cmd">ggplot(data = mpg) +
+  geom_point(mapping = aes(x = displ, y = hwy)) +
+  facet_grid(drv ~ cyl)</span>
+<span class="r-gray"># drv が行、cyl が列</span>
+<span class="r-gray"># . ~ cyl なら列のみ分割（行は分割しない）</span></div>
+          </div>
+          <div class="compare">
+            <div class="compare-box">
+              <div class="compare-title" style="color:var(--blue)">color aesthetic の利点</div>
+              <div class="compare-text">一つのプロットで全グループを比較できる。グループが少なく重なりが少ない場合に向く。</div>
+            </div>
+            <div class="compare-box">
+              <div class="compare-title" style="color:var(--green)">facet の利点</div>
+              <div class="compare-text">各グループのパターンが個別に見やすい。グループが多い・データが多い・重なりが激しい場合に有効。</div>
+            </div>
+          </div>
+          <div class="kids-box">
+            <div class="kids-title">🌟 初学者向けイメージ</div>
+            <div class="kids-text">
+              facet は「同じグラフをグループ別に増やす」仕組み。<br>
+              全員の成績を1つのグラフに入れると混雑 →
+              <strong>クラス別に分けて見る</strong>のが facet。<br>
+              <code>nrow</code> と <code>ncol</code> で並べ方を調整できる。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="unit-terms">
+      <div class="ut-hd">📝 重要用語</div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--green)"><span class="hl-s">facet_wrap()</span></div>
+        <div class="ut-ja">1変数ファセット</div>
+        <div class="ut-en">one-variable facet</div>
+        <div class="ut-def">~ var でサブプロット生成。nrow/ncol で整列</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--green)"><span class="hl">facet_grid()</span></div>
+        <div class="ut-ja">2変数グリッド</div>
+        <div class="ut-en">two-variable grid</div>
+        <div class="ut-def">row ~ col で行列グリッド。. で一方向のみ分割</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">~</div>
+        <div class="ut-ja">チルダ (formula)</div>
+        <div class="ut-en">tilde / R formula</div>
+        <div class="ut-def">R の formula 構文。左辺 ~ 右辺で関係を表す</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">nrow / ncol</div>
+        <div class="ut-ja">行数・列数</div>
+        <div class="ut-en">panel layout</div>
+        <div class="ut-def">facet_wrap() のパネル並び数を指定する引数</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">subplot</div>
+        <div class="ut-ja">サブプロット</div>
+        <div class="ut-en">facet panel</div>
+        <div class="ut-def">全パネルが同じスケールを共有するため比較しやすい</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== UNIT 6 ===== -->
+<div id="u6" class="unit-panel">
+  <div class="sec">Unit 6 — Statistical Transformations + Position / 統計変換と位置調整</div>
+  <div class="unit-wrap">
+    <div class="flow">
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--al);color:var(--amber)">⑪</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--amber)">🔢 stat — データを変換してからプロットする <span style="font-size:12px;font-weight:400;color:var(--text3)">/ Statistical Transformation</span></div>
+          <div class="step-desc">
+            <span class="hl-s">多くの geom はデータを変換してからプロットします</span>。
+            例えば <code>geom_bar()</code> は元データに <code>count</code> 列が存在しないのに棒の高さを自動計算します。
+          </div>
+          <div class="eq-box">
+            <div class="eq center">diamonds → <span style="color:#3078d0">stat_count()</span> → count 列を生成 → <span style="color:#3078d0">geom_bar()</span></div>
+            <div class="eq center" style="font-size:11px;color:#6b7280;font-family:'Noto Sans JP',sans-serif;">元データに y 変数がなくても自動計算される理由がこれ</div>
+          </div>
+          <div class="grid3">
+            <div class="card">
+              <div class="card-label">stat = "count"</div>
+              <div class="card-val" style="color:var(--amber);font-size:12px">geom_bar のデフォルト</div>
+              <div class="card-sub">各カテゴリの行数を数えて y 値にする</div>
+            </div>
+            <div class="card">
+              <div class="card-label">stat = "identity"</div>
+              <div class="card-val" style="color:var(--blue);font-size:12px">変換なし</div>
+              <div class="card-sub">y 変数がすでにある場合に使用する</div>
+            </div>
+            <div class="card">
+              <div class="card-label">stat = "smooth"</div>
+              <div class="card-val" style="color:var(--green);font-size:12px">geom_smooth のデフォルト</div>
+              <div class="card-sub">回帰モデルをデータに当てはめる</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-wrap">
+        <div class="step-line">
+          <div class="num" style="background:var(--pkl);color:var(--pink)">⑫</div>
+          <div class="vline"></div>
+        </div>
+        <div class="step-box">
+          <div class="step-title" style="color:var(--pink)">📊 Position — 棒の重なりを制御する <span style="font-size:12px;font-weight:400;color:var(--text3)">/ Position Adjustments</span></div>
+          <div class="step-desc">棒グラフで複数グループが重なる場合、<span class="hl-s">position 引数</span>で表示方法を変えられます。</div>
+          <div class="r-console">
+            <div class="r-topbar"><div class="r-dots"><div class="r-dot" style="background:#ef4444"></div><div class="r-dot" style="background:#f59e0b"></div><div class="r-dot" style="background:#22c55e"></div></div><div class="r-title">R — position の4種類</div></div>
+            <div class="r-body"><span class="r-prompt">&gt; </span><span class="r-cmd">ggplot(data = diamonds) +
+  geom_bar(mapping = aes(x = cut, fill = clarity),
+           position = "dodge")   </span><span class="r-gray"># 横に並べる</span>
+<span class="r-gray"># "stack"  → 積み上げ (デフォルト)</span>
+<span class="r-gray"># "fill"   → 100%積み上げ（割合の比較）</span>
+<span class="r-gray"># "dodge"  → 横並び（絶対値の比較）</span>
+<span class="r-gray"># "jitter" → 散布図のノイズ追加</span></div>
+          </div>
+          <div class="grid2" style="margin-top:10px">
+            <div class="card" style="background:var(--bl);border-color:var(--bl)">
+              <div class="card-label">fill（100%積み上げ）</div>
+              <div class="card-sub">各バーが同じ高さに正規化。グループ内の割合比較に便利</div>
+            </div>
+            <div class="card" style="background:var(--gl);border-color:var(--gl)">
+              <div class="card-label">dodge（横並び）</div>
+              <div class="card-sub">グループを横に並べる。絶対値の比較に便利。グループが多いと見づらくなる</div>
+            </div>
+          </div>
+          <div class="result-box" style="border-color:var(--blue);background:var(--bl);margin-top:14px">
+            <div class="result-title" style="color:var(--blue)">🔑 Grammar of Graphics の7要素まとめ</div>
+            <div class="result-desc" style="color:#2E4F82">
+              <span class="hl-s">data + geom + aes + stat + position + coord + facet</span><br>
+              この7要素の組み合わせで「何十万種類ものグラフ」が作れる。<br>
+              最初は <span class="hl">data・geom・aes の3つ</span>を押さえれば十分。残りは必要に応じて追加する。
+            </div>
+          </div>
+          <div class="kids-box">
+            <div class="kids-title">🌟 Chapter 1 の核心を一言で</div>
+            <div class="kids-text">
+              ggplot2 は「<strong>レゴブロック</strong>」。<br>
+              data・geom・aes という基本ブロックを <strong>+ でつなぐ</strong>だけでグラフが作れる。<br>
+              stat・position・facet は「カスタムパーツ」— 必要なときに足していく。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="unit-terms">
+      <div class="ut-hd">📝 重要用語</div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--amber)"><span class="hl-s">stat</span></div>
+        <div class="ut-ja">統計変換</div>
+        <div class="ut-en">statistical transformation</div>
+        <div class="ut-def">プロット前にデータを変換するアルゴリズム</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">stat_count()</div>
+        <div class="ut-ja">カウント変換</div>
+        <div class="ut-en">count stat</div>
+        <div class="ut-def">geom_bar() のデフォルト stat。行数を集計して y 値を作る</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym" style="color:var(--pink)"><span class="hl">position</span></div>
+        <div class="ut-ja">位置調整</div>
+        <div class="ut-en">position adjustment</div>
+        <div class="ut-def">重なりの調整方法。stack / fill / dodge / jitter</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym">dodge</div>
+        <div class="ut-ja">横並び配置</div>
+        <div class="ut-en">side by side</div>
+        <div class="ut-def">グループを横に並べる。絶対値比較に最適</div>
+      </div>
+      <div class="ut-item">
+        <div class="ut-sym"><span class="hl-s">coord_flip()</span></div>
+        <div class="ut-ja">座標軸を転換</div>
+        <div class="ut-en">flip coordinates</div>
+        <div class="ut-def">x 軸と y 軸を入れ替える。長いラベルがある場合に有効</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="div"></div>
+<p style="text-align:center;font-size:12px;color:var(--text3)">R4DS Chapter 1 Flow Guide — ggplot2 / DTSC 550 Data Visualization Reference</p>
+
+<script>
+function showUnit(id, btn) {
+  document.querySelectorAll('.unit-panel').forEach(p => p.classList.remove('visible'));
+  document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('visible');
+  btn.classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+</script>
+</body>
+</html>
